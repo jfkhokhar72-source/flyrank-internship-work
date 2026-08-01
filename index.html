@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refresh Priority Scoring: A Decision-Support Model for Content Refresh — FlyRank Capstone</title>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --muted: #5a5a6e;
+    --accent: #2d6a4f;
+    --accent-soft: #e8f3ee;
+    --bg: #fdfdfb;
+    --card: #ffffff;
+    --border: #e4e2dc;
+    --warn: #a65d00;
+    --warn-bg: #fdf2e3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 60px 24px 100px; }
+  header.title-block {
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 28px;
+    margin-bottom: 40px;
+  }
+  .kicker {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 34px;
+    line-height: 1.25;
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+  }
+  .meta {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  h2 {
+    font-size: 22px;
+    margin-top: 52px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 17px;
+    margin-top: 30px;
+    margin-bottom: 10px;
+    color: var(--accent);
+  }
+  p { margin: 0 0 16px; }
+  .abstract {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    padding: 22px 24px;
+    border-radius: 4px;
+    font-size: 15.5px;
+  }
+  .abstract p { margin: 0; }
+  ul, ol { padding-left: 22px; margin: 0 0 16px; }
+  li { margin-bottom: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+  }
+  th {
+    background: var(--accent-soft);
+    font-weight: 700;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+  .stat-label {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .callout-warn {
+    background: var(--warn-bg);
+    border: 1px solid #f0d9b5;
+    border-left: 4px solid var(--warn);
+    padding: 16px 20px;
+    border-radius: 4px;
+    font-size: 14.5px;
+    margin: 18px 0;
+  }
+  .callout-warn strong { color: var(--warn); }
+  code {
+    font-family: 'SF Mono', 'Consolas', monospace;
+    background: #f0efe9;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.88em;
+  }
+  a { color: var(--accent); }
+  .can-cannot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  @media (max-width: 600px) {
+    .can-cannot { grid-template-columns: 1fr; }
+    h1 { font-size: 27px; }
+  }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 18px;
+    font-size: 14.5px;
+  }
+  .box.can { border-left: 4px solid var(--accent); }
+  .box.cannot { border-left: 4px solid var(--warn); }
+  .box h4 {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 10px;
+  }
+  .box.can h4 { color: var(--accent); }
+  .box.cannot h4 { color: var(--warn); }
+  .box ul { margin: 0; padding-left: 18px; }
+  .box li { margin-bottom: 6px; }
+  footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="title-block">
+    <div class="kicker">FlyRank Internship Capstone — Machine Learning Track</div>
+    <h1>Refresh Priority Scoring: A Decision-Support Model for Identifying Which Content to Refresh Next</h1>
+    <div class="meta">
+      <span>Lane: Refresh / Content Opportunity Scoring</span>
+      <span>·</span>
+      <span>Dataset: 30,000 pages, FlyRank internship warehouse</span>
+      <span>·</span>
+      <span>Built on the <a href="https://flyrank.ai">FlyRank ML Internship dataset</a></span>
+    </div>
+  </header>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <div class="abstract">
+      <p>
+        Content teams managing large page inventories cannot manually review every page for refresh potential, yet 44% of pages in this dataset recorded zero clicks over 90 days. This project asks: <strong>which existing page should be refreshed next?</strong>
+        We build a Gradient Boosting model over engagement, trend, and content-age signals, trained on a client-grouped 80/20 split to avoid leakage across a client's own pages. The model is compared against a simple rule-based baseline on the same held-out test set. Results show trend direction, CTR, and content age as the strongest drivers of refresh priority, and the output is delivered as a ranked queue with plain-language reason codes so a content team can act without needing to interpret raw model scores. We are explicit throughout about what this model can and cannot claim: it identifies pages worth reviewing, not pages guaranteed to improve.
+      </p>
+    </div>
+  </section>
+
+  <section id="intro">
+    <h2>1. Introduction &amp; Problem Statement</h2>
+    <p>
+      Every content team managing a large site inventory faces the same recurring question: with hundreds or thousands of published pages and limited time, which ones are worth revisiting first? Refreshing the wrong page wastes hours a writer could have spent on a page that actually needed attention — and leaving a genuinely declining page unrefreshed means it keeps losing visitors while nobody notices.
+    </p>
+    <p>
+      This is a decision-support problem, not an automation problem. The goal is not to replace human judgment about content strategy, but to replace manual, page-by-page scanning with a ranked, explainable priority list — so a content writer or SEO team member can open the queue on a Monday morning and know where to start.
+    </p>
+    <h3>Who this serves and what a wrong call costs</h3>
+    <p>
+      The intended user is a content or SEO team member deciding which existing page to refresh next. If the recommendation is wrong, the team spends hours refreshing content that was never going to gain traffic, while a page that genuinely needed attention keeps losing visitors unnoticed. Because that cost is real but not catastrophic, this project treats the output as a prioritized starting point for human review — not an instruction to act on unquestioned.
+    </p>
+  </section>
+
+  <section id="data">
+    <h2>2. Data</h2>
+    <p>
+      The dataset is drawn from the FlyRank ML internship warehouse: a client-safe, anonymized release of page-level search and engagement metrics. It contains <strong>30,000 pages</strong> across dozens of anonymized clients, spanning content type, search volume, competition level, word count, and 90-day windows of impressions, clicks, sessions, engagement, and scroll behavior, alongside derived signals like CTR, average position, trend direction, and content age.
+    </p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num">30,000</div>
+        <div class="stat-label">Pages in dataset</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">44%</div>
+        <div class="stat-label">Pages with zero clicks (90d)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">~16</div>
+        <div class="stat-label">Avg. clicks per page (90d)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">13,204</div>
+        <div class="stat-label">Pages at zero clicks</div>
+      </div>
+    </div>
+    <p>
+      These numbers motivate the lane choice directly: a large share of the content inventory is producing effectively no organic traffic, and with 30,000 pages, no team can review each one manually. A prioritized, evidence-backed queue is a practical way to focus limited review time.
+    </p>
+    <h3>Exclusions and date scope</h3>
+    <p>
+      Per the assignment's public-data rule, no client names, domains, URLs, credentials, or raw exports appear anywhere in this analysis — all client identifiers are opaque hashed IDs (e.g. <code>client_f369cb89fc</code>), consistent with the source release. Metrics are drawn from the trailing 90-day and 30-day windows provided in the dataset; no external or supplementary data sources were used.
+    </p>
+  </section>
+
+  <section id="method">
+    <h2>3. Methodology</h2>
+    <h3>Task framing</h3>
+    <p>
+      The problem is framed as a <strong>regression task</strong>: predicting a continuous "refresh opportunity" score for each page, rather than sorting pages into fixed categories. A regression approach was chosen over classification because refresh priority is inherently a matter of degree — a page can be a stronger or weaker candidate, not simply a yes/no case — and because it supports ranking pages against each other directly.
+    </p>
+    <h3>Label construction</h3>
+    <p>
+      Ground-truth "did refreshing this page actually work" labels do not exist in this dataset (no team has refreshed these pages yet). In their absence, a <strong>proxy label</strong> was constructed as a weighted combination of four normalized signals: declining trend (30%), low CTR relative to peers (30%), content age (20%), and low engagement rate (20%). This formula encodes the same logic a content strategist would use manually, made computable across all 30,000 pages at once.
+    </p>
+    <h3>Method choice</h3>
+    <p>
+      A <strong>Gradient Boosting Regressor</strong> was selected. It handles non-linear interactions between features — for example, high content age only signals urgency when CTR is also low — better than a linear or logistic approach, and it supports permutation importance, which allows the results to be explained to a non-technical content team rather than treated as a black box.
+    </p>
+    <h3>Split design</h3>
+    <p>
+      The data was split using a <strong>client-grouped 80/20 split</strong> (25 clients in train, 7 in test) rather than a random row-level split. Grouping by client prevents the model from seeing pages belonging to the same client in both training and test sets, which would let it "cheat" by learning client-specific patterns rather than generalizable signals — producing a fair, honest estimate of performance on genuinely unseen content.
+    </p>
+    <h3>Leakage check</h3>
+    <p>
+      Because the proxy label is itself constructed from <code>trend_pct</code>, <code>ctr</code>, <code>content_age_days</code>, and <code>engagement_rate</code> — the same features used as model inputs — this is flagged explicitly as a limitation in Section 5, not treated as a clean, independent validation.
+    </p>
+  </section>
+
+  <section id="results">
+    <h2>4. Results</h2>
+    <p>The model was compared against a rule-based baseline (the same proxy-label formula, applied directly as a score) on the identical held-out test set.</p>
+    <table>
+      <thead>
+        <tr><th>Method</th><th>Mean Absolute Error (MAE)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Baseline (rule-based score)</td><td>0.1485</td></tr>
+        <tr><td>Gradient Boosting model</td><td>0.0047</td></tr>
+      </tbody>
+    </table>
+    <h3>What drives the score</h3>
+    <p>Permutation importance on the held-out test set ranked signals as follows:</p>
+    <table>
+      <thead>
+        <tr><th>Rank</th><th>Feature</th><th>Relative importance</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Content age (days)</td><td>Highest</td></tr>
+        <tr><td>2</td><td>Engagement rate</td><td>High</td></tr>
+        <tr><td>3</td><td>CTR</td><td>Moderate</td></tr>
+        <tr><td>4</td><td>Trend (% change)</td><td>Low</td></tr>
+        <tr><td>5–6</td><td>Average position, scroll rate</td><td>Minimal</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Error analysis shows the model's largest mistakes occur on pages with very high content age but still-strong CTR — the model sometimes over-weights age even when other signals contradict it, echoing a weakness flagged during an earlier signal audit. This is directional evidence for prioritization, not a guarantee of what will happen if a page is refreshed.
+    </p>
+  </section>
+
+  <section id="limitations">
+    <h2>5. Limitations &amp; Honest Framing</h2>
+    <div class="callout-warn">
+      <strong>Read this before trusting the MAE numbers above.</strong> The Gradient Boosting model's error is roughly 30x lower than the baseline's — a gap large enough to warrant scrutiny rather than celebration. The proxy label used as the model's prediction target is itself built from the same four features (<code>trend_pct</code>, <code>ctr</code>, <code>content_age_days</code>, <code>engagement_rate</code>) that are fed to the model as inputs. This means a meaningful share of the error reduction reflects the model's ability to approximate the formula that generated its own target, rather than pure predictive skill on an independent outcome. This is a known limitation of using a constructed proxy label in place of real "did refreshing this page work" data, which was not available in this dataset.
+    </div>
+    <div class="can-cannot">
+      <div class="box can">
+        <h4>What this work can claim</h4>
+        <ul>
+          <li>Observe which pages currently show low or zero clicks</li>
+          <li>Rank pages by how much traffic they are missing relative to peers</li>
+          <li>Provide decision-support: help a person choose where to look first</li>
+        </ul>
+      </div>
+      <div class="box cannot">
+        <h4>What this work cannot claim</h4>
+        <ul>
+          <li>Prove <em>why</em> a page has low clicks — content quality, competition, and other factors could all be causes</li>
+          <li>Guarantee that refreshing a flagged page will increase its traffic</li>
+          <li>Predict how Google's ranking algorithm will behave in the future</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Intended use and no-go list</h3>
+    <p>
+      This queue is intended for a content or SEO team deciding which existing pages to prioritize for refresh review — not for automated action. A human should review each flagged page before editing it. It should not be used to justify removing pages, evaluate writer performance, or as a stand-alone explanation for why any individual page underperforms. Pages under legal or compliance review, and pages with fewer than 30 days of impression data (not enough signal yet), are excluded from the queue and should not be auto-refreshed based on this model.
+    </p>
+    <h3>Monitoring</h3>
+    <p>
+      This queue should be recomputed on a regular cadence (e.g. monthly), since content age shifts continuously. Retraining is warranted if the feature importance ranking changes materially, if error on new data increases notably above the reference baseline, or if underlying search behavior shifts — for example, following a Google algorithm update.
+    </p>
+  </section>
+
+  <section id="recommendations">
+    <h2>6. Ranked Recommendations (Action Playbook)</h2>
+    <p>
+      The model output is delivered as a ranked queue, where each page carries a plain-language <strong>reason code</strong> (e.g. "declining traffic, low CTR vs peers, aging content") rather than a bare numerical score, so a content writer can understand and trust the recommendation instead of taking it on faith. The full ranked queue is exported to <code>work/outputs/refresh_priority_queue.csv</code> in the project repository (see Reproducibility below).
+    </p>
+    <p><strong>Recommended workflow for a content team:</strong></p>
+    <ol>
+      <li>Start with the top decile of the ranked queue (highest refresh-priority scores)</li>
+      <li>Cross-check each page against the no-go list (legal/compliance review, insufficient data)</li>
+      <li>Review the reason code to understand what's driving the flag</li>
+      <li>Apply human judgment on content quality, business priority, and recent context before committing to a refresh</li>
+    </ol>
+  </section>
+
+  <section id="repro">
+    <h2>7. Reproducibility</h2>
+    <p>
+      All code, notebooks, and outputs behind this paper are available in the project repository, organized by week:
+    </p>
+    <ul>
+      <li><code>work/notebooks/w01_research_question.ipynb</code> — lane and question framing</li>
+      <li><code>work/notebooks/w02_ml_task_framing.ipynb</code> — regression task and label design</li>
+      <li><code>work/notebooks/w03_data_contract.ipynb</code> &amp; <code>w03_feature_leakage_check.ipynb</code> — data scope and leakage safeguards</li>
+      <li><code>work/notebooks/w04_baseline_score.ipynb</code> &amp; <code>w04_signal_audit.ipynb</code> — baseline and signal review</li>
+      <li><code>work/notebooks/w05_model.ipynb</code> — Gradient Boosting model, split design, error analysis</li>
+      <li><code>work/notebooks/w06_validation_audit.ipynb</code> — validation checks</li>
+      <li><code>work/notebooks/w07_action_playbook.ipynb</code> — ranked queue, reason codes, exports</li>
+    </ul>
+    <p>
+      Repository: <a href="https://github.com/jfkhokhar72-source/flyrank-internship-work">github.com/jfkhokhar72-source/flyrank-internship-work</a>
+    </p>
+  </section>
+
+  <footer>
+    <h2 style="border:none; margin-top:36px;">Acknowledgments &amp; Data Credit</h2>
+    <p>
+      Built on the <a href="https://flyrank.ai">FlyRank ML Internship dataset</a>, provided by <a href="https://flyrank.ai">FlyRank</a> as part of its internship research program. This project and all analysis were completed as part of the FlyRank Machine Learning internship track capstone.
+    </p>
+    <p style="margin-top:20px;">© 2026 · Prepared as an internship capstone research paper.</p>
+  </footer>
+
+</div>
+</body>
+  </html>
